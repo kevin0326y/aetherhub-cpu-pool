@@ -1,0 +1,43 @@
+name: cpu-pool-run
+run-name: cpu-pool ${{ inputs.job_id }}
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: 'cpu_pool job id'
+        required: true
+        type: string
+      cmd_b64:
+        description: 'base64 shell command'
+        required: true
+        type: string
+      payload_b64:
+        description: 'base64 zip of script and input files'
+        required: false
+        type: string
+        default: ''
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Prepare payload
+        env:
+          PAYLOAD_B64: ${{ inputs.payload_b64 }}
+          CMD_B64: ${{ inputs.cmd_b64 }}
+        run: |
+          mkdir -p /tmp/ah_job && cd /tmp/ah_job
+          if [ -n "$PAYLOAD_B64" ]; then
+            echo "$PAYLOAD_B64" | base64 -d > /tmp/ah_payload.zip
+            unzip -o /tmp/ah_payload.zip -d /tmp/ah_job
+          fi
+          echo "$CMD_B64" | base64 -d > /tmp/ah_cmd.sh
+          bash /tmp/ah_cmd.sh 2>&1 | tee /tmp/ah_job/run.log
+          echo "EXIT=${PIPESTATUS[0]}" | tee -a /tmp/ah_job/run.log
+      - name: Upload outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.job_id }}
+          path: /tmp/ah_job/
+          if-no-files-found: ignore
