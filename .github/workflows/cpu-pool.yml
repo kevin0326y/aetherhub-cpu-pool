@@ -29,7 +29,7 @@ jobs:
           mkdir -p /tmp/ah_job && cd /tmp/ah_job
           if [ -n "$PAYLOAD_B64" ]; then
             echo "$PAYLOAD_B64" | base64 -d > /tmp/ah_payload.zip
-            unzip -o /tmp/ah_payload.zip -d /tmp/ah_job
+            unzip -o /tmp/ah_payload.zip -d /tmp/ah_job || true
           fi
           echo "$CMD_B64" | base64 -d > /tmp/ah_cmd.sh
           bash /tmp/ah_cmd.sh 2>&1 | tee /tmp/ah_job/run.log
